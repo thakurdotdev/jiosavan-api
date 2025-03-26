@@ -4,7 +4,7 @@ import { logger } from "hono/logger";
 import { prettyJSON } from "hono/pretty-json";
 
 import { config } from "./lib/config";
-import { camelCaseMiddleware, rateLimitMiddleware } from "./lib/middleware";
+import { camelCaseMiddleware } from "./lib/middleware";
 import {
   album,
   artist,
@@ -30,7 +30,7 @@ app.use(
   cors(),
   prettyJSON(),
   logger(),
-  rateLimitMiddleware(),
+  // rateLimitMiddleware(),
   camelCaseMiddleware()
 );
 
@@ -88,7 +88,7 @@ app.onError((err, c) => {
 });
 
 const server = {
-  port: +(process.env.PORT ?? 3000),
+  port: 3000,
   fetch: app.fetch,
 };
 

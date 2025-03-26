@@ -1,2 +1,6 @@
-name = "api"
-compatibility_date = "2023-01-01"
+name = "syncvibe-music"
+main = "./src/bun.js"
+compatibility_date = "2024-09-28"
+
+[observability]
+enabled = true

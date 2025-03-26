@@ -48,7 +48,6 @@ search.get("/", async (c) => {
 
   const result: AllSearchRequest = await api(all, {
     query: { query },
-    isVersion4: false,
   });
 
   if (!result.albums) {
