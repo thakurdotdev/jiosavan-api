@@ -1,3 +1,4 @@
+import { userAgents } from "../constants/user-agents.constants";
 import { config } from "./config";
 
 export const api = async <T>(
@@ -18,13 +19,13 @@ export const api = async <T>(
   const url = `${config.urls.baseUrl}?__call=${path}&${params}`;
   const langs = params.get("language") || "hindi";
 
+  const randomUserAgent =
+    userAgents[Math.floor(Math.random() * userAgents.length)];
+
   const response = await fetch(url, {
     headers: {
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/110.0.0.0 Safari/537.36",
-      Referer: "https://www.jiosaavn.com/",
-      Accept: "application/json",
       cookie: `L=${langs}; gdpr_acceptance=true; DL=english`,
+      "User-Agent": randomUserAgent,
     },
   });
 
