@@ -88,7 +88,7 @@ app.onError((err, c) => {
 });
 
 const server = {
-  port: 3000,
+  port: process.env.PORT || 6996,
   fetch: app.fetch,
 };
 
