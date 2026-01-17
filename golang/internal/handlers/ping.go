@@ -1,10 +1,11 @@
 package handlers
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
+
+	json "github.com/goccy/go-json"
 )
 
 // Ping handler - GET /ping

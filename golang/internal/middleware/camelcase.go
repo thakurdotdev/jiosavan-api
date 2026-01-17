@@ -2,9 +2,9 @@ package middleware
 
 import (
 	"bytes"
-	"encoding/json"
 	"net/http"
 
+	json "github.com/goccy/go-json"
 	"github.com/thakur/jiosavan-api/pkg/utils"
 )
 

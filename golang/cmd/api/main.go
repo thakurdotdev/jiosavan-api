@@ -1,11 +1,11 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
 
+	json "github.com/goccy/go-json"
 	"github.com/thakur/jiosavan-api/internal/handlers"
 	"github.com/thakur/jiosavan-api/internal/middleware"
 	"github.com/thakur/jiosavan-api/pkg/api"

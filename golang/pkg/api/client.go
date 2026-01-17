@@ -1,31 +1,40 @@
 package api
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 
+	json "github.com/goccy/go-json"
 	"github.com/thakur/jiosavan-api/pkg/config"
 	"github.com/thakur/jiosavan-api/pkg/constants"
 )
 
-// Client handles API requests to JioSaavn
 type Client struct {
 	httpClient *http.Client
 }
 
-// NewClient creates a new API client
 func NewClient() *Client {
+	transport := &http.Transport{
+		MaxIdleConns:        100,
+		MaxIdleConnsPerHost: 20,
+		MaxConnsPerHost:     100,
+		IdleConnTimeout:     90 * time.Second,
+		DisableCompression:  false,
+		ForceAttemptHTTP2:   true,
+	}
+
 	return &Client{
-		httpClient: &http.Client{},
+		httpClient: &http.Client{
+			Timeout:   10 * time.Second,
+			Transport: transport,
+		},
 	}
 }
 
-// Request makes a request to the JioSaavn API
 func (c *Client) Request(path string, query map[string]string, isVersion4 bool) (map[string]interface{}, error) {
-	// Build query parameters
 	params := url.Values{}
 	params.Set("_format", "json")
 	params.Set("_marker", "0")
@@ -35,49 +44,40 @@ func (c *Client) Request(path string, query map[string]string, isVersion4 bool) 
 		params.Set("api_version", "4")
 	}
 
-	// Add custom query parameters
 	for key, value := range query {
 		if value != "" {
 			params.Set(key, value)
 		}
 	}
 
-	// Build full URL
 	fullURL := fmt.Sprintf("%s?__call=%s&%s", config.URLs.BaseURL, path, params.Encode())
 
-	// Get language from params for cookie
 	langs := params.Get("language")
 	if langs == "" {
 		langs = "hindi"
 	}
 
-	// Create request
 	req, err := http.NewRequest("GET", fullURL, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	// Set headers
 	req.Header.Set("User-Agent", constants.GetRandomUserAgent())
 	req.Header.Set("Cookie", fmt.Sprintf("L=%s; gdpr_acceptance=true; DL=english", langs))
 
-	// Make request
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
 
-	// Read body
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, err
 	}
 
-	// Parse JSON
 	var result map[string]interface{}
 	if err := json.Unmarshal(body, &result); err != nil {
-		// Try parsing as array
 		var arrResult []interface{}
 		if err := json.Unmarshal(body, &arrResult); err != nil {
 			return nil, err
@@ -88,7 +88,6 @@ func (c *Client) Request(path string, query map[string]string, isVersion4 bool) 
 	return result, nil
 }
 
-// RequestArray makes a request that returns an array
 func (c *Client) RequestArray(path string, query map[string]string, isVersion4 bool) ([]map[string]interface{}, error) {
 	params := url.Values{}
 	params.Set("_format", "json")
@@ -119,6 +118,7 @@ func (c *Client) RequestArray(path string, query map[string]string, isVersion4 b
 
 	req.Header.Set("User-Agent", constants.GetRandomUserAgent())
 	req.Header.Set("Cookie", fmt.Sprintf("L=%s; gdpr_acceptance=true; DL=english", langs))
+	req.Header.Set("Accept-Encoding", "gzip, deflate")
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
@@ -139,7 +139,6 @@ func (c *Client) RequestArray(path string, query map[string]string, isVersion4 b
 	return result, nil
 }
 
-// RequestRaw makes a request and returns raw bytes
 func (c *Client) RequestRaw(path string, query map[string]string, isVersion4 bool) ([]byte, error) {
 	params := url.Values{}
 	params.Set("_format", "json")

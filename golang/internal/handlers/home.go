@@ -1,9 +1,9 @@
 package handlers
 
 import (
-	"encoding/json"
 	"net/http"
 
+	json "github.com/goccy/go-json"
 	"github.com/thakur/jiosavan-api/internal/models"
 )
 

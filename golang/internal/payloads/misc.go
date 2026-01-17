@@ -8,7 +8,6 @@ import (
 	"github.com/thakur/jiosavan-api/pkg/utils"
 )
 
-// MiniPayload creates a minimal response for any entity type
 func MiniPayload(data map[string]interface{}) models.MiniResponse {
 	moreInfo, _ := data["more_info"].(map[string]interface{})
 	if moreInfo == nil {
@@ -43,10 +42,27 @@ func MiniPayload(data map[string]interface{}) models.MiniResponse {
 		mini.AlbumID = getString(moreInfo, "album_id")
 		mini.AlbumURL = getString(moreInfo, "album_url")
 
-		// Get artist name from subtitle
 		parts := strings.Split(subtitle, "-")
 		if len(parts) > 0 {
 			mini.Subtitle = strings.TrimSpace(parts[0])
+		}
+	}
+
+	if entityType == "album" {
+		if artistMapData, ok := moreInfo["artistMap"].(map[string]interface{}); ok {
+			if artists := getArray(artistMapData, "artists"); artists != nil {
+				names := make([]string, 0)
+				for _, a := range artists {
+					if artist, ok := a.(map[string]interface{}); ok {
+						if name := getString(artist, "name"); name != "" {
+							names = append(names, strings.TrimSpace(name))
+						}
+					}
+				}
+				if len(names) > 0 {
+					mini.Subtitle = strings.Join(names, ",")
+				}
+			}
 		}
 	}
 
@@ -60,7 +76,6 @@ func MiniPayload(data map[string]interface{}) models.MiniResponse {
 		mini.Color = getString(moreInfo, "color")
 	}
 
-	// Handle list for certain types
 	if list, ok := data["list"].([]interface{}); ok {
 		ids := make([]string, 0)
 		for _, item := range list {
@@ -74,21 +89,36 @@ func MiniPayload(data map[string]interface{}) models.MiniResponse {
 	return mini
 }
 
-// ArtistMapPayload transforms artist map data
 func ArtistMapPayload(data interface{}) *models.ArtistMapResponse {
 	if data == nil {
-		return nil
+		return &models.ArtistMapResponse{
+			PrimaryArtists:  []models.ArtistMiniResponse{},
+			FeaturedArtists: []models.ArtistMiniResponse{},
+			Artists:         []models.ArtistMiniResponse{},
+		}
+	}
+
+	if _, ok := data.(string); ok {
+		return &models.ArtistMapResponse{
+			PrimaryArtists:  []models.ArtistMiniResponse{},
+			FeaturedArtists: []models.ArtistMiniResponse{},
+			Artists:         []models.ArtistMiniResponse{},
+		}
 	}
 
 	dataMap, ok := data.(map[string]interface{})
 	if !ok {
-		return nil
+		return &models.ArtistMapResponse{
+			PrimaryArtists:  []models.ArtistMiniResponse{},
+			FeaturedArtists: []models.ArtistMiniResponse{},
+			Artists:         []models.ArtistMiniResponse{},
+		}
 	}
 
 	result := &models.ArtistMapResponse{
-		PrimaryArtists:  transformArtists(dataMap["primary_artists"]),
-		FeaturedArtists: transformArtists(dataMap["featured_artists"]),
-		Artists:         transformArtists(dataMap["artists"]),
+		PrimaryArtists:  dedupArtistsFromRaw(transformArtists(dataMap["primary_artists"])),
+		FeaturedArtists: dedupArtistsFromRaw(transformArtists(dataMap["featured_artists"])),
+		Artists:         dedupArtistsFromRaw(transformArtists(dataMap["artists"])),
 	}
 
 	return result
@@ -108,18 +138,18 @@ func transformArtists(data interface{}) []models.ArtistMiniResponse {
 			continue
 		}
 
+		url := getString(artistMap, "perma_url")
+		if url == "" {
+			url = getString(artistMap, "url")
+		}
+
 		artist := models.ArtistMiniResponse{
 			ID:    getString(artistMap, "id"),
 			Name:  utils.DecodeHTML(getString(artistMap, "name")),
-			Role:  utils.Capitalize(getString(artistMap, "role")),
+			Role:  getString(artistMap, "role"),
 			Image: utils.CreateImageLinks(getString(artistMap, "image")),
 			Type:  getString(artistMap, "type"),
-			URL:   getString(artistMap, "perma_url"),
-		}
-
-		// Fallback for URL
-		if artist.URL == "" {
-			artist.URL = getString(artistMap, "url")
+			URL:   url,
 		}
 
 		artists = append(artists, artist)
@@ -128,7 +158,18 @@ func transformArtists(data interface{}) []models.ArtistMiniResponse {
 	return artists
 }
 
-// Helper functions to safely extract values from maps
+func dedupArtistsFromRaw(artists []models.ArtistMiniResponse) []models.ArtistMiniResponse {
+	seen := make(map[string]bool)
+	result := make([]models.ArtistMiniResponse, 0)
+	for _, artist := range artists {
+		if !seen[artist.ID] {
+			seen[artist.ID] = true
+			result = append(result, artist)
+		}
+	}
+	return result
+}
+
 func getString(data map[string]interface{}, key string) string {
 	if val, ok := data[key]; ok {
 		if str, ok := val.(string); ok {
