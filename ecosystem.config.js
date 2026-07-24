@@ -2,8 +2,9 @@ module.exports = {
   apps: [
     {
       name: "jiosaavn-api",
-      script: "./dist/index.js",
-      interpreter: "/home/ubuntu/.nvm/versions/node/v24.18.0/bin/bun",
+      script: "/home/ubuntu/.nvm/versions/node/v24.18.0/bin/bun",
+      args: "run ./dist/index.js",
+      interpreter: "none",
       env: {
         NODE_ENV: "production",
         PORT: 3010,
