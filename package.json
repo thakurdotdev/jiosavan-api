@@ -6,6 +6,8 @@
     "dev:node": "tsx src/node.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun",
     "start": "bun run ./dist/index.js",
+    "build:node": "bun build ./src/node.ts --outdir ./dist --target node",
+    "start:node": "node ./dist/node.js",
     "dev:vc": "vc dev",
     "build:vc": "bun-vercel ./src/bun.ts",
     "deploy:vc": "vc",
